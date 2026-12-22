@@ -1,0 +1,26 @@
+name: Unpack gift page
+on:
+  push:
+    paths: [.github/workflows/gift.yml]
+permissions:
+  contents: write
+jobs:
+  unpack:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          unzip -o prinsha-gift.zip index.html
+          python3 - <<'E'
+          import re
+          s = open('index.html').read()
+          s = re.sub(r'<!-- The song clip.*?</script>\n', '', s, flags=re.S)
+          s = s.replace('music: "built-in"', 'music: ""', 1).replace(' Turn your sound on.', '')
+          assert 'data:audio' not in s
+          open('index.html', 'w').write(s)
+          E
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          git commit -m "Add gift page without the song"
+          git push
