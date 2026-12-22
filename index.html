@@ -64,6 +64,16 @@ body.end #again{opacity:1;visibility:visible;transition:opacity .8s}
   #wish h2{font-size:min(14vw,100px);margin:0 -20px}
   #again{right:50%;transform:translateX(50%)}
 }
+
+/* YouTube player strip under the animation */
+body{position:relative;transform:translateZ(0);height:calc(100dvh - 200px)}
+#yt{position:fixed;left:0;right:0;bottom:0;height:200px;display:flex;justify-content:center;align-items:center;gap:12px;background:#f2a79b}
+#yt iframe{border:0;height:200px;flex:0 1 356px;min-width:200px}
+#yt #again{position:static;transform:none;margin-right:10px;flex:none}
+html:has(body.end) #again{opacity:1;visibility:visible}
+#wish{bottom:16px!important}
+.bar{height:7vh}
+@media(min-aspect-ratio:1/1){#card h1{font-size:12vh}#card #cardBottom{font-size:10vh}#card svg{height:3.5vh}}
 </style>
 </head>
 <body>
@@ -135,7 +145,13 @@ if (CONFIG.music) {
   song.addEventListener("ended", () => playSong());
   next();
 }
+const YT = "Je9eyWu59-I", YT_START = 29;
+const box = document.createElement("div"); box.id = "yt";
+box.innerHTML = `<iframe title="Subhakamana, Music Nepal on YouTube" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/${YT}?enablejsapi=1&playsinline=1&rel=0&start=${YT_START}&origin=${encodeURIComponent(location.origin)}"></iframe>`;
+box.append($("again")); document.documentElement.append(box);
+const yt = (func, ...args) => box.firstChild.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
 function playSong() {
+  yt("seekTo", YT_START, true); yt("playVideo");
   if (!song) return;
   song.currentTime = CONFIG.musicStart; song.volume = 0;
   song.play().then(() => {                                  // gentle fade in
@@ -153,7 +169,7 @@ const inHeart = (x, y) => g.isPointInPath(heartPath, x, y);
 let W, H, D, L, tree, balloons, sprites;
 function layout() {
   D = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D;
+  W = innerWidth; H = innerHeight - 200; cv.width = W * D; cv.height = H * D;
   const tall = W < H, m = Math.min(W, H);
   L = {
     tall,
@@ -396,7 +412,7 @@ function reset() {
   for (const b of balloons) b.pop = 0;
   bursts.length = 0; mode = "aim"; pull = 0; auto = 0; back = 0; cv.className = "";
   body.className = "";
-  if (song) song.pause(); cv.focus({ preventScroll: true });
+  yt("pauseVideo"); if (song) song.pause(); cv.focus({ preventScroll: true });
 }
 cv.addEventListener("pointerdown", e => {
   if (body.classList.contains("write")) {                  // last scene: tap to pop
@@ -423,6 +439,7 @@ const letGo = e => {
 };
 cv.addEventListener("pointerup", letGo);
 cv.addEventListener("pointercancel", letGo);
+
 addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target !== $("again") && mode === "aim" && !auto) { e.preventDefault(); auto = performance.now() / 1000; }
 });
