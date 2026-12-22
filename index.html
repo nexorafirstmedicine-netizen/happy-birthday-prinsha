@@ -64,16 +64,6 @@ body.end #again{opacity:1;visibility:visible;transition:opacity .8s}
   #wish h2{font-size:min(14vw,100px);margin:0 -20px}
   #again{right:50%;transform:translateX(50%)}
 }
-
-/* YouTube player strip under the animation */
-body{position:relative;transform:translateZ(0);height:calc(100dvh - 200px)}
-#yt{position:fixed;left:0;right:0;bottom:0;height:200px;display:flex;justify-content:center;align-items:center;gap:12px;background:#f2a79b}
-#yt iframe{border:0;height:200px;flex:0 1 356px;min-width:200px}
-#yt #again{position:static;transform:none;margin-right:10px;flex:none}
-html:has(body.end) #again{opacity:1;visibility:visible}
-#wish{bottom:16px!important}
-.bar{height:7vh}
-@media(min-aspect-ratio:1/1){#card h1{font-size:12vh}#card #cardBottom{font-size:10vh}#card svg{height:3.5vh}}
 </style>
 </head>
 <body>
@@ -145,13 +135,50 @@ if (CONFIG.music) {
   song.addEventListener("ended", () => playSong());
   next();
 }
-const YT = "Je9eyWu59-I", YT_START = 29;
-const box = document.createElement("div"); box.id = "yt";
-box.innerHTML = `<iframe title="Subhakamana, Music Nepal on YouTube" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/${YT}?enablejsapi=1&playsinline=1&rel=0&start=${YT_START}&origin=${encodeURIComponent(location.origin)}"></iframe>`;
-box.append($("again")); document.documentElement.append(box);
-const yt = (func, ...args) => box.firstChild.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+/* Sound effects, made in code. No audio files. */
+let ac, out, creak = 0;
+const wake = () => {
+  ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+  if (ac.state !== "running") ac.resume();
+  if (!out) { out = ac.createGain(); out.gain.value = .6; out.connect(ac.destination); }
+};
+const env = (node, t, d, v, rise) => {
+  const a = ac.createGain(); a.gain.setValueAtTime(1e-4, t);
+  a.gain.linearRampToValueAtTime(v, t + rise); a.gain.exponentialRampToValueAtTime(1e-4, t + d);
+  node.connect(a).connect(out);
+};
+const tone = (f, t, d, v, type = "sine", f2 = f) => {
+  const o = ac.createOscillator(); t += ac.currentTime; o.type = type;
+  o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  env(o, t, d, v, .006); o.start(t); o.stop(t + d);
+};
+const air = (t, d, v, f, f2, rise = .005) => {
+  const n = ac.createBufferSource(), b = ac.createBuffer(1, ac.sampleRate * d | 0, ac.sampleRate), q = ac.createBiquadFilter();
+  b.getChannelData(0).forEach((_, i, c) => c[i] = Math.random() * 2 - 1);
+  t += ac.currentTime; n.buffer = b; q.type = "bandpass"; q.frequency.setValueAtTime(f, t); q.frequency.exponentialRampToValueAtTime(f2, t + d);
+  n.connect(q); env(q, t, d, v, rise); n.start(t);
+};
+const bell = (i, t, v) => { const f = 523 * 2 ** ((12 * (i / 5 | 0) + [0, 2, 4, 7, 9][i % 5]) / 12); tone(f, t, 1.1, v); tone(f * 3, t, .25, v * .25); };
+const pop = (t, p, v = .4) => { tone(p, t, .09, v, "sine", p * .3); air(t, .04, v * .7, 2600, 1200); };
+const tick = () => tone(900, 0, .05, .25, "sine", 500);
+const hush = () => { if (out) out.disconnect(); out = null; wake(); tick(); };
+function sounds() {
+  wake();
+  const at = k => FLY + T[k], many = (n, f) => { for (let i = 0; i < n; i++) f(i); };
+  tone(210, 0, .4, .5, "triangle", 90); air(0, .45, .7, 600, 2800, .15); // bow and arrow
+  tone(150, FLY, .28, .8, "sine", 48); many(6, i => bell(i + 3, FLY + i * .05, .14)); // hit
+  tone(650, at("splash"), .2, .5, "sine", 130); air(at("splash"), .8, 1, 250, 1500, .3); // splash
+  many(13, i => bell(i % 8, at("title") + .4 + i * .06, .15)); // title letters
+  many(9, i => bell(i + 5, at("title") + 1.7 + i * .1, .11)); // golden name
+  const boom = t => { pop(t, 320, .7); air(t, .5, .7, 3000, 900); };
+  boom(at("title") + 1.5); boom(at("tree") + 6.2); // confetti
+  air(at("glow"), 1, .8, 200, 3500, .7); // light
+  many(18, i => tone(150 + i * 16, at("tree") + .3 + i * .1, .09, .3, "triangle")); // tree
+  many(26, i => pop(at("tree") + 2.4 + i * .085, 450 + Math.random() * 500, .16)); // balloons
+  many([...name].length, i => bell(i + 4, at("tree") + 4.8 + i * .16, .22)); // name balloons
+  many(4, i => bell(i * 2 + 2, at("tree") + 6.3, .13));
+}
 function playSong() {
-  yt("seekTo", YT_START, true); yt("playVideo");
   if (!song) return;
   song.currentTime = CONFIG.musicStart; song.volume = 0;
   song.play().then(() => {                                  // gentle fade in
@@ -169,7 +196,7 @@ const inHeart = (x, y) => g.isPointInPath(heartPath, x, y);
 let W, H, D, L, tree, balloons, sprites;
 function layout() {
   D = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight - 200; cv.width = W * D; cv.height = H * D;
+  W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D;
   const tall = W < H, m = Math.min(W, H);
   L = {
     tall,
@@ -406,18 +433,20 @@ let mode = "aim", pull = 0, drag = null, fired = 0, auto = 0, back = 0;
 
 function fire(now) {
   mode = "play"; fired = now; drag = null; auto = 0; cv.className = "done"; body.classList.add("shot");
-  playSong();
+  sounds();
 }
 function reset() {
   for (const b of balloons) b.pop = 0;
   bursts.length = 0; mode = "aim"; pull = 0; auto = 0; back = 0; cv.className = "";
   body.className = "";
-  yt("pauseVideo"); if (song) song.pause(); cv.focus({ preventScroll: true });
+  hush(); cv.focus({ preventScroll: true });
 }
 cv.addEventListener("pointerdown", e => {
+  wake(); tick();
   if (body.classList.contains("write")) {                  // last scene: tap to pop
     const k = L.S / 16, x = (e.clientX - L.cx) / k, y = (e.clientY - L.cy) / k, now = performance.now() / 1000;
     for (const b of balloons) if ((b.x - x) ** 2 + (b.y - y) ** 2 < 6) b.pop = now;
+    pop(0, 650, .6); bell(bursts.length % 9, .03, .14);
     bursts.push({ x: e.clientX, y: e.clientY, t: now, c: bursts.length }); return;
   }
   if (mode !== "aim" || auto) return;
@@ -428,10 +457,11 @@ cv.addEventListener("pointermove", e => {
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
   drag.far = Math.max(drag.far, Math.hypot(dx, dy));
   pull = clamp(-(dx * Math.cos(L.aim) + dy * Math.sin(L.aim)) / (L.bow.s * 1.1));
+  if ((pull * 12 | 0) !== creak) { creak = pull * 12 | 0; tone(120 + creak * 14, 0, .06, .3, "triangle"); }
 });
 const letGo = e => {
   if (!drag) return;
-  const tap = drag.far < 8; drag = null; cv.className = "";
+  wake(); const tap = drag.far < 8; drag = null; cv.className = "";
   if (e.type === "pointercancel") back = 1;
   else if (tap) auto = performance.now() / 1000;     // a simple tap shoots by itself
   else if (pull > .35) fire(performance.now() / 1000);
@@ -439,7 +469,6 @@ const letGo = e => {
 };
 cv.addEventListener("pointerup", letGo);
 cv.addEventListener("pointercancel", letGo);
-
 addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target !== $("again") && mode === "aim" && !auto) { e.preventDefault(); auto = performance.now() / 1000; }
 });
