@@ -1,0 +1,46 @@
+name: Add YouTube player
+on:
+  push:
+    paths: [.github/workflows/gift.yml]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          python3 - <<'PYEND'
+          s = open('index.html').read()
+          def r(a, b):
+              global s
+              assert s.count(a) == 1, a
+              s = s.replace(a, b)
+          r('</style>', '''
+          /* YouTube player strip under the animation */
+          body{position:relative;transform:translateZ(0);height:calc(100dvh - 200px)}
+          #yt{position:fixed;left:0;right:0;bottom:0;height:200px;display:flex;justify-content:center;align-items:center;gap:12px;background:#f2a79b}
+          #yt iframe{border:0;height:200px;flex:0 1 356px;min-width:200px}
+          #yt #again{position:static;transform:none;margin-right:10px;flex:none}
+          html:has(body.end) #again{opacity:1;visibility:visible}
+          #wish{bottom:16px!important}
+          .bar{height:7vh}
+          @media(min-aspect-ratio:1/1){#card h1{font-size:12vh}#card #cardBottom{font-size:10vh}#card svg{height:3.5vh}}
+          </style>''')
+          r('function playSong() {\n', '''const YT = "Je9eyWu59-I", YT_START = 29;
+          const box = document.createElement("div"); box.id = "yt";
+          box.innerHTML = `<iframe title="Subhakamana, Music Nepal on YouTube" allow="autoplay; encrypted-media" referrerpolicy="strict-origin-when-cross-origin" src="https://www.youtube.com/embed/${YT}?enablejsapi=1&playsinline=1&rel=0&start=${YT_START}&origin=${encodeURIComponent(location.origin)}"></iframe>`;
+          box.append($("again")); document.documentElement.append(box);
+          const yt = (func, ...args) => box.firstChild.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*");
+          function playSong() {
+            yt("seekTo", YT_START, true); yt("playVideo");
+          ''')
+          r('  if (song) song.pause();', '  yt("pauseVideo"); if (song) song.pause();')
+          r('H = innerHeight;', 'H = innerHeight - 200;')
+          r('cv.addEventListener("pointercancel", letGo);', 'cv.addEventListener("pointercancel", letGo);\n')
+          open('index.html', 'w').write(s)
+          PYEND
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Play the song with the YouTube player"
+          git push
