@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Happy Birthday Prinsha</title>
+<meta name="robots" content="noindex">
+<meta property="og:title" content="A little gift for Prinsha">
+<meta property="og:description" content="Pull the bow, then let go.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Cormorant+Garamond:ital,wght@0,500;1,500&family=Great+Vibes&display=swap">
+<style>
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:#fbeee0}
+body{font:500 20px/1.4 'Cormorant Garamond',Georgia,serif;color:#5d2036}
+canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.pulling{cursor:grabbing}
+canvas.done{cursor:pointer}
+
+/* Scene 1: bow and heart */
+.hint{position:fixed;left:0;right:0;text-align:center;pointer-events:none;transition:opacity .4s}
+#intro{top:9vh;font-style:italic;font-size:clamp(22px,3vw,34px)}
+#pull{bottom:6vh;font-size:clamp(16px,1.6vw,20px)}
+body.shot .hint{opacity:0}
+
+/* Scene 2: pink title card */
+.bar{position:fixed;left:0;right:0;height:11vh;background:#16040c;transition:transform .7s cubic-bezier(.7,0,.2,1);pointer-events:none}
+#barT{top:0;transform:translateY(-101%)}
+#barB{bottom:0;transform:translateY(101%)}
+body.title #barT,body.title #barB{transform:none}
+#card{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;color:#fff6ea;pointer-events:none;visibility:hidden}
+body.title #card{visibility:visible}
+#card p{font-style:italic;font-size:clamp(19px,2.4vw,30px);opacity:0;transition:opacity .8s}
+#card h1{font:400 clamp(56px,min(14vw,18vh),170px)/.98 'Abril Fatface',Didot,Georgia,serif}
+.word{display:block;overflow:hidden;padding:0 .08em .2em;margin-bottom:-.14em}
+.word i{display:inline-block;font-style:normal;transform:translateY(125%) rotate(9deg)}
+body.title .word i{transform:none;transition:transform .8s cubic-bezier(.16,1,.3,1);transition-delay:calc(.35s + var(--n)*.06s)}
+#card svg{width:min(46vw,400px);overflow:visible}
+#card path{fill:none;stroke:#ffc94d;stroke-width:4;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1}
+body.title #card path{stroke-dashoffset:0;transition:stroke-dashoffset .8s 1.45s ease-out}
+body.title #card p:first-child{opacity:1;transition-delay:.2s}
+#card #cardBottom{font:400 clamp(54px,min(13vw,15vh),130px)/1.2 'Great Vibes','Segoe Script',cursive;padding:0 .3em .1em;opacity:1;color:transparent;background:linear-gradient(100deg,#ffd36b 20%,#fff6d0 45%,#ffc23d 60%,#ffe9a8 80%) 0 0/220% 100%;-webkit-background-clip:text;background-clip:text;clip-path:inset(0 100% 0 0)}
+body.title #card #cardBottom{clip-path:inset(0 -5% 0 0);transition:clip-path 1.2s 1.7s cubic-bezier(.4,0,.3,1);animation:shine 2.6s 2s ease-in-out infinite alternate}
+@keyframes shine{to{background-position:100% 0}}
+
+/* Flash of light between scenes 2 and 3 */
+#glow{position:fixed;left:50%;top:50%;width:260vmax;height:260vmax;margin:-130vmax;border-radius:50%;pointer-events:none;transform:scale(0);opacity:0;background:radial-gradient(closest-side,#fffdf3 0 45%,#ffeab8 65%,#ffc98a88 82%,transparent)}
+body.glow #glow{transform:none;opacity:1;transition:transform .9s cubic-bezier(.6,0,.8,.4),opacity .15s}
+body.tree #glow{opacity:0;transition:opacity 1s}
+
+/* Scene 3: balloon tree */
+#wish{position:fixed;left:7vw;bottom:15vh;width:min(46vw,700px);pointer-events:none}
+#wish p{font-size:clamp(20px,2.1vw,29px);opacity:0;transform:translateY(10px)}
+#wish p:first-child{font-style:italic}
+#wish h2{font:400 clamp(52px,7.4vw,118px)/1.15 'Great Vibes','Segoe Script',cursive;color:#c71f5b;white-space:nowrap;padding:.05em .12em .12em;margin-left:-.12em;clip-path:inset(0 100% 0 0)}
+body.write #wish h2{clip-path:inset(0 -5% 0 0);transition:clip-path 2s cubic-bezier(.4,0,.4,1) .3s}
+body.write #wish p{opacity:1;transform:none;transition:.9s}
+body.write #wish p:last-child{transition-delay:2.1s}
+#again{position:fixed;right:20px;bottom:20px;min-height:44px;padding:0 20px;border:0;border-radius:22px;background:#c71f5b;color:#fff;font:inherit;font-size:18px;cursor:pointer;opacity:0;visibility:hidden}
+#again:focus-visible{outline:3px solid #ffc94d;outline-offset:3px}
+body.end #again{opacity:1;visibility:visible;transition:opacity .8s}
+@media(max-aspect-ratio:1/1){
+  #wish{left:0;right:0;bottom:12vh;width:auto;padding:0 20px;text-align:center}
+  #wish h2{font-size:min(14vw,100px);margin:0 -20px}
+  #again{right:50%;transform:translateX(50%)}
+}
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="Bow and heart balloon. Press Enter to shoot the arrow."></canvas>
+
+<p class="hint" id="intro"></p>
+<p class="hint" id="pull"></p>
+
+<div class="bar" id="barT"></div><div class="bar" id="barB"></div>
+<section id="card">
+  <p id="cardTop"></p>
+  <h1 id="cardTitle"></h1>
+  <svg viewBox="0 0 400 40" aria-hidden="true"><path pathLength="1" d="M8 22C120 6 290 4 392 12C280 14 170 20 120 33C190 26 250 24 300 26"/></svg>
+  <p id="cardBottom"></p>
+</section>
+<div id="glow"></div>
+<section id="wish"><p id="wishTop"></p><h2 id="wishTitle"></h2><p id="wishBottom"></p></section>
+<button id="again">Replay</button>
+
+<script>
+{
+/* =====================  CHANGE THIS PART  ===================== */
+const CONFIG = {
+  name: "Prinsha",                // shown on the title card and on the letter balloons
+  intro: "I made you something",
+  pull: "Pull the bow, then let go",
+  cardTop: "today is all yours",
+  title: "Happy Birthday",
+  wishTop: "May every branch of your life",
+  wishBottom: "grow as full and bright as this tree.",
+  music: "",              // the song inside this file. Or "other.mp3" kept in the same folder, or "" for none
+  musicStart: 0,                  // start second (the built-in clip already begins at 0:29 of the song)
+  balloons: ["#e8437f", "#f58ab0", "#c92a6b", "#ffc04d", "#f7a6c4", "#b13a86"],
+};
+/* ============================================================== */
+
+const $ = id => document.getElementById(id), body = document.body;
+const cv = $("cv"), g = cv.getContext("2d");
+const TAU = Math.PI * 2;
+const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+const lerp = (a, b, t) => a + (b - a) * t;
+const prog = (t, a, b) => clamp((t - a) / (b - a));
+const outCubic = t => 1 - (1 - t) ** 3;
+const outBack = t => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
+
+// The name can also come from the link: birthday-gift.html?name=Sita
+const name = new URLSearchParams(location.search).get("name") || CONFIG.name;
+for (const k of ["intro", "pull", "cardTop", "wishTop", "wishBottom"]) $(k).textContent = CONFIG[k];
+$("cardBottom").textContent = name;
+$("wishTitle").textContent = CONFIG.title;
+if (name) $("wishTop").textContent = name + ", " + CONFIG.wishTop[0].toLowerCase() + CONFIG.wishTop.slice(1);
+let n = 0;
+for (const w of CONFIG.title.split(" ")) {
+  const s = document.createElement("span"); s.className = "word";
+  for (const ch of w) { const i = document.createElement("i"); i.textContent = ch; i.style.setProperty("--n", n++); s.append(i); }
+  $("cardTitle").append(s, " ");
+}
+let song = null;
+if (CONFIG.music) {
+  song = new Audio(); song.preload = "auto";
+  // Windows hides file endings, so "song.mp3.mp3" and "song.m4a" are tried too
+  const tries = CONFIG.music === "built-in" ? [$("song").textContent.trim()] : [CONFIG.music, CONFIG.music + ".mp3", CONFIG.music.replace(/\.\w+$/, ".m4a")];
+  const next = () => {
+    if (tries.length) { song.src = tries.shift(); return; }
+    song = null;
+    if (location.protocol === "file:") $("pull").textContent += "  (" + CONFIG.music + " not found in this folder)";
+  };
+  song.addEventListener("error", next);
+  song.addEventListener("ended", () => playSong());
+  next();
+}
+function playSong() {
+  if (!song) return;
+  song.currentTime = CONFIG.musicStart; song.volume = 0;
+  song.play().then(() => {                                  // gentle fade in
+    const id = setInterval(() => { if (!song) return clearInterval(id); song.volume = Math.min(1, song.volume + .08); if (song.volume === 1) clearInterval(id); }, 60);
+  }).catch(() => {});
+}
+
+/* ---------- Heart shape: x is -16..16, y is -17..12 ---------- */
+const heartPt = t => [16 * Math.sin(t) ** 3, 13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)];
+const heartPath = new Path2D();
+for (let i = 0; i <= 80; i++) { const [x, y] = heartPt(i / 80 * TAU); heartPath.lineTo(x, -y); }
+const inHeart = (x, y) => g.isPointInPath(heartPath, x, y);
+
+/* ---------- Sizes, tree and balloons (rebuilt on resize) ---------- */
+let W, H, D, L, tree, balloons, sprites;
+function layout() {
+  D = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight; cv.width = W * D; cv.height = H * D;
+  const tall = W < H, m = Math.min(W, H);
+  L = {
+    tall,
+    heart: { x: tall ? W * .62 : W * .6, y: H * .34, r: m * .115 },
+    bow: { x: tall ? W * .26 : W * .3, y: H * .7, s: m * .12 },
+    S: tall ? Math.min(W * .41, H * .215) : Math.min(W * .21, H * .34),
+    cx: tall ? W / 2 : W * .73, cy: tall ? H * .325 : H * .4, ground: tall ? H * .665 : H * .92,
+  };
+  L.aim = Math.atan2(L.heart.y - L.bow.y, L.heart.x - L.bow.x);
+  makeTree(); makeSprites();
+}
+
+// Branches grow toward random points inside the heart ("space colonization")
+function makeTree() {
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  const rnd = (seed => () => { seed = seed * 16807 % 2147483647; return seed / 2147483647; })(4242);
+  const pick = () => { for (;;) { const x = rnd() * 32 - 16, y = rnd() * 30 - 13; if (inHeart(x / .95, y / .95)) return [x, y]; } };
+  let goals = Array.from({ length: 190 }, pick);
+  const nodes = [], root = (L.ground - L.cy) / (L.S / 16) + 1;
+  for (let y = root, i = 0; y > 11; y -= .7, i++) nodes.push({ x: Math.sin(i * .16) * .55, y, p: i - 1, d: i, w: 0 });
+  for (let k = 0; k < 130 && goals.length; k++) {
+    const pull = new Map();
+    for (const a of goals) {
+      let best = 0, bd = 1e9;
+      nodes.forEach((q, i) => { const d = (q.x - a[0]) ** 2 + (q.y - a[1]) ** 2; if (d < bd) bd = d, best = i; });
+      const q = nodes[best], v = pull.get(best) || [0, 0], d = Math.sqrt(bd) || 1;
+      v[0] += (a[0] - q.x) / d; v[1] += (a[1] - q.y) / d; pull.set(best, v);
+    }
+    for (const [i, v] of pull) {
+      const d = Math.hypot(...v); if (d < .05) continue;
+      const x = nodes[i].x + v[0] / d * .7, y = nodes[i].y + v[1] / d * .7;
+      if (nodes.some(q => (q.x - x) ** 2 + (q.y - y) ** 2 < .04)) continue;
+      nodes.push({ x, y, p: i, d: nodes[i].d + 1, w: 0 });
+    }
+    goals = goals.filter(a => !nodes.some(q => (q.x - a[0]) ** 2 + (q.y - a[1]) ** 2 < 1.5));
+  }
+  const kids = nodes.map(() => 0);
+  nodes.forEach(q => q.p >= 0 && kids[q.p]++);
+  for (let i = nodes.length - 1; i >= 0; i--) { if (!kids[i]) nodes[i].w = 1; if (nodes[i].p >= 0) nodes[nodes[i].p].w += nodes[i].w; }
+  tree = { nodes, max: Math.max(...nodes.map(q => q.d)) };
+
+  balloons = [];
+  for (let i = 0; i < 9000 && balloons.length < 430; i++) {
+    const x = rnd() * 34 - 17, y = rnd() * 31 - 13;
+    if (!inHeart(x, y) || balloons.some(b => (b.x - x) ** 2 + (b.y - y) ** 2 < 1.05)) continue;
+    balloons.push({ x, y, r: 1.05 + rnd() * .45, c: rnd() * CONFIG.balloons.length | 0, a: rnd() * .7 - .35, f: rnd() * TAU, t: (17 - y) / 30 * 1.7 + rnd() * .5 });
+  }
+  balloons.sort((a, b) => a.t - b.t);
+}
+
+function mix(hex, to, t) {
+  const a = parseInt(hex.slice(1), 16), b = parseInt(to.slice(1), 16);
+  return "rgb(" + [16, 8, 0].map(s => Math.round(lerp(a >> s & 255, b >> s & 255, t))).join() + ")";
+}
+// Each balloon colour is painted once, then stamped many times
+function makeSprites() {
+  sprites = CONFIG.balloons.map(c => {
+    const s = Math.ceil(L.S / 16 * 3.6 * D), o = document.createElement("canvas"); o.width = o.height = s;
+    const q = o.getContext("2d"); q.scale(s / 3.6, s / 3.6); q.translate(1.8, 1.8);
+    const f = q.createRadialGradient(-.35, -.45, .05, 0, 0, 1.2);
+    f.addColorStop(0, mix(c, "#ffffff", .65)); f.addColorStop(.35, c); f.addColorStop(1, mix(c, "#4a0628", .5));
+    q.fillStyle = mix(c, "#4a0628", .45); q.beginPath(); q.moveTo(0, 1.05); q.lineTo(-.2, 1.42); q.lineTo(.2, 1.42); q.fill();
+    q.fillStyle = f; q.beginPath(); q.ellipse(0, 0, .95, 1.15, 0, 0, TAU); q.fill();
+    q.fillStyle = "#ffffffb0"; q.beginPath(); q.ellipse(-.38, -.52, .15, .3, .5, 0, TAU); q.fill();
+    return o;
+  });
+}
+
+/* ---------- Drawing ---------- */
+function cream() {
+  const f = g.createLinearGradient(0, 0, 0, H);
+  f.addColorStop(0, "#fdf6ea"); f.addColorStop(.6, "#fbe9dc"); f.addColorStop(1, "#f8cdb8");
+  g.fillStyle = f; g.fillRect(0, 0, W, H);
+}
+function pink() {
+  const f = g.createRadialGradient(W * .12, H * .25, 0, W * .3, H * .4, Math.max(W, H));
+  f.addColorStop(0, "#f467ab"); f.addColorStop(.35, "#d42466"); f.addColorStop(1, "#7d0d3c");
+  g.fillStyle = f; g.fillRect(0, 0, W, H);
+}
+function halo(x, y, r, a) {
+  const f = g.createRadialGradient(x, y, 0, x, y, r);
+  f.addColorStop(0, `rgba(238,70,130,${a})`); f.addColorStop(1, "rgba(238,70,130,0)");
+  g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+// ball: 0 = heart, 1 = round drop
+function bigHeart(x, y, r, ball, sx, sy, rot) {
+  g.save(); g.translate(x, y); g.rotate(rot); g.scale(r / 16 * sx, r / 16 * sy);
+  g.beginPath();
+  for (let i = 0; i <= 90; i++) { const t = i / 90 * TAU, [a, b] = heartPt(t); g.lineTo(lerp(a, 9 * Math.sin(t), ball), -lerp(b, 9 * Math.cos(t), ball)); }
+  const f = g.createRadialGradient(-6, -6, 1, 0, 0, 20);
+  f.addColorStop(0, "#ffc3da"); f.addColorStop(.3, "#ef5c94"); f.addColorStop(.72, "#cf2263"); f.addColorStop(1, "#8b0f41");
+  g.fillStyle = f; g.fill();
+  g.globalAlpha = 1 - ball; g.fillStyle = "#ffffffa8"; g.beginPath(); g.ellipse(-8.5, -6.5, 1.7, 3.4, .65, 0, TAU); g.fill();
+  g.restore();
+}
+function smallHeart(x, y, s, rot, c, a = 1) {
+  g.save(); g.globalAlpha = a; g.translate(x, y); g.rotate(rot); g.scale(s / 16, s / 16); g.fillStyle = c; g.fill(heartPath); g.restore();
+}
+// x is the tail of the arrow; it points along +x
+function arrow(x, s) {
+  const len = s * 1.35;
+  g.lineCap = "round"; g.strokeStyle = "#7a4a2c"; g.lineWidth = s * .045;
+  g.beginPath(); g.moveTo(x, 0); g.lineTo(x + len, 0); g.stroke();
+  g.fillStyle = "#ffc04d";
+  for (const d of [-1, 1]) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x - s * .1, d * s * .13); g.lineTo(x + s * .2, d * s * .13); g.lineTo(x + s * .3, 0); g.fill(); }
+  smallHeart(x + len, 0, s * .15, -Math.PI / 2, "#cf2263");
+}
+function bow(pull, withArrow, wob) {
+  const { x, y, s } = L.bow;
+  g.save(); g.translate(x, y); g.rotate(L.aim);
+  const tip = -s * (.12 + pull * .22), h = s * (1 - pull * .12);
+  g.lineCap = "round"; g.strokeStyle = "#a9785a"; g.lineWidth = Math.max(1.2, s * .014);
+  g.beginPath(); g.moveTo(tip, -h);
+  if (withArrow) g.lineTo(tip - pull * s * .75, 0); else g.quadraticCurveTo(tip + wob * s * .3, 0, tip, h);
+  g.lineTo(tip, h); g.stroke();
+  g.strokeStyle = "#5b3322"; g.lineWidth = s * .075;
+  g.beginPath(); g.moveTo(tip, -h); g.bezierCurveTo(s * .2, -h * .85, s * .42, -h * .4, s * .3, 0); g.bezierCurveTo(s * .42, h * .4, s * .2, h * .85, tip, h); g.stroke();
+  g.strokeStyle = "#cf2263"; g.lineWidth = s * .1; g.beginPath(); g.moveTo(s * .315, -s * .13); g.lineTo(s * .315, s * .13); g.stroke();
+  if (withArrow) arrow(tip - pull * s * .75, s);
+  g.restore();
+}
+const drift = Array.from({ length: 26 }, (_, i) => ({ x: (i * .618) % 1, v: 14 + i * 7 % 22, p: (i * .37) % 1, s: 5 + i * 5 % 7, c: i }));
+function falling(t, a) {
+  for (const p of drift) {
+    const y = ((p.p + t * p.v / H * 1.3) % 1) * (H + 60) - 30;
+    smallHeart(p.x * W + Math.sin(t * .8 + p.c) * 26, y, p.s, Math.sin(t + p.c) * .8, CONFIG.balloons[p.c % CONFIG.balloons.length], a * .55);
+  }
+}
+// Paper confetti fired from both lower corners; t = seconds since the shot
+const rand = i => { const v = Math.sin(i * 127.1) * 43758.5453; return v - Math.floor(v); };
+function confetti(t) {
+  if (t < 0 || t > 5) return;
+  const p = Math.max(W, H);
+  for (let i = 0; i < 130; i++) {
+    const left = i % 2, a = .7 + rand(i + 1) * .8, v = p * (.5 + rand(i + 500) * .95) * (L.tall ? .8 : 1);
+    const e = (1 - Math.exp(-t * 1.7)) / 1.7;
+    const x = (left ? 0 : W) + (left ? 1 : -1) * Math.cos(a) * v * e + Math.sin(t * 3 + i) * 10;
+    const y = H - Math.sin(a) * v * e + t * t * p * .055;
+    g.save(); g.globalAlpha = 1 - prog(t, 3.6, 5); g.translate(x, y); g.rotate(i + t * (2 + i % 4)); g.scale(1, Math.cos(t * (5 + i % 5) + i));
+    g.fillStyle = rand(i + 900) > .2 ? CONFIG.balloons[rand(i + 300) * CONFIG.balloons.length | 0] : "#fff3c9"; g.fillRect(-6, -3.5, 12, 7); g.restore();
+  }
+}
+
+// The name, one letter per gold balloon
+function nameBalloons(t, clock) {
+  const letters = [...name.toUpperCase()], n = letters.length; if (!n || t < 0) return;
+  const x0 = L.tall ? W * .04 : W * .06, w = L.tall ? W * .92 : W * .43;
+  const step = Math.min(w / n, H * .17), r = Math.min(step * .47, H * .075), x1 = x0 + (w - step * n) / (L.tall ? 2 : 1e9);
+  const y1 = L.tall ? H * .085 : H * .27;
+  letters.forEach((ch, i) => {
+    const u = prog(t, i * .16, i * .16 + 1.5); if (!u || ch === " ") return;
+    const x = x1 + step * (i + .5) + Math.sin(clock * 1.1 + i * 1.7) * r * .1;
+    const y = lerp(H * 1.15, y1 + (i % 2 ? r * .3 : -r * .15), L.tall ? outCubic(u) : outBack(u)) + Math.cos(clock * 1.4 + i) * r * .09;
+    g.save(); g.translate(x, y); g.rotate(Math.sin(clock * 1.1 + i * 1.7) * .07);
+    g.strokeStyle = "#c98a6a"; g.lineWidth = 1.3; g.beginPath(); g.moveTo(0, r * 1.25);
+    g.bezierCurveTo(r * .3, r * 1.7, -r * .3, r * 2.1, Math.sin(clock * 1.6 + i) * r * .2, r * (L.tall ? 1.9 : 2.8)); g.stroke();
+    const c = i % 2 ? "#ee4f8b" : "#ffbe3d", f = g.createRadialGradient(-r * .35, -r * .45, r * .05, 0, 0, r * 1.25);
+    f.addColorStop(0, mix(c, "#ffffff", .75)); f.addColorStop(.4, c); f.addColorStop(1, mix(c, "#7a1f2a", .45));
+    g.fillStyle = mix(c, "#7a1f2a", .4); g.beginPath(); g.moveTo(0, r * 1.05); g.lineTo(-r * .14, r * 1.28); g.lineTo(r * .14, r * 1.28); g.fill();
+    g.shadowColor = "#a8385044"; g.shadowBlur = r * .5 * D; g.shadowOffsetY = r * .2 * D;
+    g.fillStyle = f; g.beginPath(); g.ellipse(0, 0, r * .94, r * 1.1, 0, 0, TAU); g.fill(); g.shadowColor = "transparent";
+    g.fillStyle = i % 2 ? "#fff6ea" : "#7d1238"; g.font = `${r * 1.15}px 'Abril Fatface',Georgia,serif`; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText(ch, 0, r * .4);
+    g.fillStyle = "#ffffffa0"; g.beginPath(); g.ellipse(-r * .5, -r * .6, r * .1, r * .24, .6, 0, TAU); g.fill();
+    g.restore();
+  });
+}
+
+const bursts = [];          // hearts thrown out when someone taps the last scene
+function drawBursts(now) {
+  while (bursts.length && now - bursts[0].t > 1.2) bursts.shift();
+  for (const b of bursts) for (let i = 0; i < 12; i++) {
+    const t = now - b.t, a = i / 12 * TAU + b.t, d = L.S * (.22 + i % 3 * .09) * outCubic(prog(t, 0, .9));
+    smallHeart(b.x + Math.cos(a) * d, b.y + Math.sin(a) * d + t * t * L.S * .3, L.S * (.03 + i % 3 * .012), a + t * 3, CONFIG.balloons[(i + b.c) % CONFIG.balloons.length], 1 - prog(t, .5, 1.2));
+  }
+}
+
+function drawTree(t, clock) {
+  // low sun and a far hill, for depth
+  g.globalAlpha = prog(t, 0, 1.5);
+  const sr = L.S * 2.3, sun = g.createRadialGradient(L.cx, L.cy, 0, L.cx, L.cy, sr);
+  sun.addColorStop(0, "#fff3b8"); sun.addColorStop(.45, "#ffe3a599"); sun.addColorStop(1, "#ffe3a500");
+  g.fillStyle = sun; g.fillRect(L.cx - sr, L.cy - sr, sr * 2, sr * 2);
+  g.fillStyle = "#f9d3c3"; g.beginPath(); g.moveTo(0, H); g.lineTo(0, L.ground - H * .035);
+  g.bezierCurveTo(W * .25, L.ground - H * .1, W * .5, L.ground + H * .03, W, L.ground - H * .05); g.lineTo(W, H); g.fill();
+  g.globalAlpha = 1;
+
+  const k = L.S / 16, grown = outCubic(prog(t, .3, 2.5)) * (tree.max + 1), sway = Math.sin(clock * .9) * .007 * prog(t, 2, 4);
+  g.save(); g.translate(L.cx, L.ground); g.rotate(sway); g.translate(0, L.cy - L.ground); g.scale(k, k);
+  g.strokeStyle = "#4b2430"; g.lineCap = "round";
+  for (const q of tree.nodes) {
+    if (q.p < 0) continue;
+    const e = clamp(grown - q.d + 1); if (!e) continue;
+    const p = tree.nodes[q.p];
+    g.lineWidth = Math.min(1.75, .2 + .13 * q.w ** .56) * clamp((grown - q.d) / 9 + .25);
+    g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(lerp(p.x, q.x, e), lerp(p.y, q.y, e)); g.stroke();
+  }
+  const bt = t - 2.3;
+  for (const b of balloons) {
+    let e = prog(bt, b.t, b.t + .55); if (!e) break;
+    if (b.pop) e *= prog(clock, b.pop + 1.6, b.pop + 2.2);   // popped balloons grow back
+    if (!e) continue;
+    const s = b.r * 3.6 / 2 * outBack(e);
+    g.save(); g.translate(b.x + Math.sin(clock * 1.3 + b.f) * .1, b.y + (1 - outCubic(e)) * 2.5 + Math.cos(clock * 1.1 + b.f) * .1);
+    g.rotate(b.a + Math.sin(clock + b.f) * .05); g.drawImage(sprites[b.c], -s / 1.3, -s / 1.3, s * 1.54, s * 1.54); g.restore();
+  }
+  g.restore();
+  // ground, in front of the trunk
+  const f = g.createLinearGradient(0, L.ground, 0, H); f.addColorStop(0, "#f9c9b4"); f.addColorStop(1, "#f2a79b");
+  g.globalAlpha = prog(t, 0, .8); g.fillStyle = f; g.beginPath(); g.moveTo(0, H); g.lineTo(0, L.ground + H * .035);
+  g.quadraticCurveTo(L.cx, L.ground - H * .035, W, L.ground + H * .03); g.lineTo(W, H); g.fill(); g.globalAlpha = 1;
+
+  // heart flowers on the hill
+  const hillY = x => { let a = 0, b = 1; for (let i = 0; i < 14; i++) { const m = (a + b) / 2; 2 * (1 - m) * m * L.cx + m * m * W < x ? a = m : b = m; } return (1 - a) ** 2 * (L.ground + H * .035) + 2 * (1 - a) * a * (L.ground - H * .035) + a * a * (L.ground + H * .03); };
+  const count = L.tall ? 13 : 30;
+  for (let i = 0; i < count; i++) {
+    const e = outBack(prog(t, 1.2 + (i * .618) % 1 * 1.6, 2 + (i * .618) % 1 * 1.6)); if (e <= 0) continue;
+    const x = (i + .5 + Math.sin(i * 9) * .3) / count * W, y = hillY(x) + 2, h = Math.min(W, H) * (.026 + (i * .377) % 1 * .028) * e, b = Math.sin(clock * 1.5 + i) * h * .12;
+    g.strokeStyle = "#8d9b5c"; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x, y - h * .5, x + b, y - h); g.stroke();
+    smallHeart(x + b, y - h, h * .3, b * .03, CONFIG.balloons[i % CONFIG.balloons.length]);
+  }
+
+  // little hearts dropping out of the canopy
+  if (t > 5) for (let i = 0; i < 16; i++) {
+    const u = ((t - 5) * .16 + i * .618) % 1, born = t - 5 - u / .16; if (born < 0) continue;
+    const x0 = L.cx + (((i * .377) % 1) * 2 - 1) * L.S * .7, y0 = L.cy + L.S * .35;
+    smallHeart(x0 + Math.sin(u * 7 + i) * L.S * .1, lerp(y0, L.ground + H * .01, u), L.S * .032, u * 5 + i, CONFIG.balloons[i % CONFIG.balloons.length], Math.min(1, u * 8, (1 - u) * 6));
+  }
+}
+
+/* ---------- Story timing, in seconds after the arrow hits ---------- */
+const FLY = .42;
+const T = { fall: .55, splash: 1.15, title: 1.6, glow: 6.2, tree: 7.1, write: 9.3, end: 14.6 };
+let mode = "aim", pull = 0, drag = null, fired = 0, auto = 0, back = 0;
+
+function fire(now) {
+  mode = "play"; fired = now; drag = null; auto = 0; cv.className = "done"; body.classList.add("shot");
+  playSong();
+}
+function reset() {
+  for (const b of balloons) b.pop = 0;
+  bursts.length = 0; mode = "aim"; pull = 0; auto = 0; back = 0; cv.className = "";
+  body.className = "";
+  if (song) song.pause(); cv.focus({ preventScroll: true });
+}
+cv.addEventListener("pointerdown", e => {
+  if (body.classList.contains("write")) {                  // last scene: tap to pop
+    const k = L.S / 16, x = (e.clientX - L.cx) / k, y = (e.clientY - L.cy) / k, now = performance.now() / 1000;
+    for (const b of balloons) if ((b.x - x) ** 2 + (b.y - y) ** 2 < 6) b.pop = now;
+    bursts.push({ x: e.clientX, y: e.clientY, t: now, c: bursts.length }); return;
+  }
+  if (mode !== "aim" || auto) return;
+  drag = { x: e.clientX, y: e.clientY, far: 0 }; cv.setPointerCapture(e.pointerId); cv.className = "pulling";
+});
+cv.addEventListener("pointermove", e => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.far = Math.max(drag.far, Math.hypot(dx, dy));
+  pull = clamp(-(dx * Math.cos(L.aim) + dy * Math.sin(L.aim)) / (L.bow.s * 1.1));
+});
+const letGo = e => {
+  if (!drag) return;
+  const tap = drag.far < 8; drag = null; cv.className = "";
+  if (e.type === "pointercancel") back = 1;
+  else if (tap) auto = performance.now() / 1000;     // a simple tap shoots by itself
+  else if (pull > .35) fire(performance.now() / 1000);
+  else back = 1;
+};
+cv.addEventListener("pointerup", letGo);
+cv.addEventListener("pointercancel", letGo);
+addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target !== $("again") && mode === "aim" && !auto) { e.preventDefault(); auto = performance.now() / 1000; }
+});
+$("again").addEventListener("click", reset);
+
+function frame(ms) {
+  const now = ms / 1000, h = L.heart;
+  g.setTransform(D, 0, 0, D, 0, 0); g.globalAlpha = 1;
+
+  if (mode === "aim") {
+    if (auto) { const u = prog(now, auto, auto + .7); pull = outCubic(u); if (u === 1) fire(now); }
+    else if (back) { pull *= .8; if (pull < .01) pull = back = 0; }
+  }
+  const t = mode === "play" ? now - fired - FLY : -9;       // 0 = the moment of impact
+  if (mode === "play") for (const k of ["title", "glow", "tree", "write", "end"]) body.classList.toggle(k, t > T[k] && !(k === "title" && t > T.tree));
+
+  if (t < T.title) {
+    cream(); falling(now, .5);
+    const bob = t < 0 ? Math.sin(now * 1.6) * h.r * .06 : 0, y0 = h.y + bob;
+    const drop = prog(t, T.fall, T.splash), y = lerp(y0, H * .6, drop ** 2), ball = clamp(drop * 1.5 - .5);
+    const hitShake = t > 0 && t < T.fall ? Math.sin(t * 42) * Math.exp(-t * 7) : 0;
+    halo(h.x, y, h.r * 2.7, .34 * (1 - drop * .6));
+    const beat = t < 0 ? 1 + Math.sin(now * 3.2) * .02 + pull * .05 : 1 + hitShake * .14;
+    if (t < 0) { g.strokeStyle = "#c98a99"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(h.x, y + h.r); g.bezierCurveTo(h.x + 12, y + h.r * 1.5, h.x - 12, y + h.r * 1.9, h.x + Math.sin(now) * 6, y + h.r * 2.3); g.stroke(); }
+    bigHeart(h.x, y, h.r * lerp(1, .62, ball), ball, beat * (1 - drop * .15 * (1 - ball)), (2 - beat) * (1 + drop * .2 * (1 - ball)), hitShake * .12);
+
+    // arrow in flight, then stuck in the heart
+    const s = L.bow.s, since = now - fired;
+    if (mode === "play" && drop < .6) {
+      const u = clamp(since / FLY), len = Math.hypot(h.x - L.bow.x, h.y - L.bow.y);
+      g.save(); g.globalAlpha = 1 - prog(drop, .3, .6);
+      g.translate(lerp(L.bow.x, h.x, u), lerp(L.bow.y, y, u)); g.rotate(L.aim + hitShake * .1);
+      arrow(lerp(-s * .8, -s * .95, u), s); g.restore();
+      if (u < 1) { g.strokeStyle = "#ffffffb0"; g.lineWidth = 2; g.beginPath(); g.moveTo(lerp(L.bow.x, h.x, u) - Math.cos(L.aim) * s * 1.1, lerp(L.bow.y, h.y, u) - Math.sin(L.aim) * s * 1.1); g.lineTo(lerp(L.bow.x, h.x, Math.max(0, u - .35)) - Math.cos(L.aim) * s, lerp(L.bow.y, h.y, Math.max(0, u - .35)) - Math.sin(L.aim) * s); g.stroke(); }
+    }
+    if (pull > .05 && mode === "aim") {                    // aiming dots
+      g.fillStyle = "#cf2263";
+      for (let i = 0; i < 9; i++) { const u = .3 + i * .055; g.globalAlpha = pull * (1 - i / 10) * .7; g.beginPath(); g.arc(lerp(L.bow.x, h.x, u), lerp(L.bow.y, h.y, u), 3, 0, TAU); g.fill(); }
+      g.globalAlpha = 1;
+    }
+    bow(mode === "aim" ? pull : 0, mode === "aim", mode === "play" ? Math.sin(since * 60) * Math.exp(-since * 6) : 0);
+
+    if (t > 0) for (let i = 0; i < 26; i++) {               // burst on impact
+      const a = i * 2.4, v = h.r * (1.4 + i % 5 * .5), e = outCubic(prog(t, 0, 1.1));
+      smallHeart(h.x + Math.cos(a) * v * e, h.y + Math.sin(a) * v * e + t * t * h.r * .8, h.r * (.05 + i % 3 * .025), a + t * 4, CONFIG.balloons[i % CONFIG.balloons.length], 1 - prog(t, .5, 1.1));
+    }
+    const sp = prog(t, T.splash, T.title);                  // drop bursts and fills the screen
+    if (sp) { g.save(); g.beginPath(); g.arc(h.x, H * .6, sp ** 1.6 * Math.hypot(W, H) + h.r * .35, 0, TAU); g.clip(); pink(); g.restore(); }
+  } else if (t < T.tree - .05) {
+    pink();
+    for (let i = 0; i < 34; i++) {                          // soft floating lights
+      const u = ((i * .618) % 1 + now * (.012 + i % 4 * .006)) % 1;
+      g.globalAlpha = .1 + i % 4 * .05; g.fillStyle = i % 3 ? "#ffd3e4" : "#ffd989";
+      g.beginPath(); g.arc(((i * .377) % 1) * W + Math.sin(now * .6 + i) * 18, H * (1.05 - u * 1.1), 2 + i % 5 * 2.2, 0, TAU); g.fill();
+    }
+    g.globalAlpha = 1; confetti(t - T.title - 1.5);
+  } else {
+    cream(); falling(now, prog(t, T.tree, T.tree + 1.5));
+    drawTree(t - T.tree, now);
+    nameBalloons(t - T.tree - 4.4, now); confetti(t - T.tree - 6.2); drawBursts(now);
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener("resize", layout);
+layout(); requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>
